@@ -2,12 +2,11 @@ using InstanaErrorMonitor.Shared.Services;
 
 var builder = WebApplication.CreateBuilder(args);
 
-// MVC
+// IIS integration (inprocess + outofprocess)
 builder.Services.AddControllersWithViews();
-
-// IIS integration
 builder.Services.Configure<IISServerOptions>(options =>
     options.AutomaticAuthentication = false);
+builder.WebHost.UseIISIntegration();
 
 // Shared services
 var cs       = builder.Configuration.GetConnectionString("SqlServer")!;
@@ -19,7 +18,7 @@ builder.Services.AddHttpClient();
 var app = builder.Build();
 
 if (!app.Environment.IsDevelopment())
-    app.UseExceptionHandler("/Home/Error");
+    app.UseExceptionHandler("/Errors/Error");
 
 app.UseStaticFiles();
 app.UseRouting();
