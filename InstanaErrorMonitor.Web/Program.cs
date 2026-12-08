@@ -1,12 +1,19 @@
 using InstanaErrorMonitor.Shared.Services;
+using Microsoft.AspNetCore.DataProtection;
 
 var builder = WebApplication.CreateBuilder(args);
 
-// IIS integration (inprocess + outofprocess)
+// IIS integration
 builder.Services.AddControllersWithViews();
 builder.Services.Configure<IISServerOptions>(options =>
     options.AutomaticAuthentication = false);
 builder.WebHost.UseIISIntegration();
+
+// Persist DataProtection keys to disk so antiforgery tokens survive app pool recycles
+var keysFolder = Path.Combine(builder.Environment.ContentRootPath, "dataprotection-keys");
+builder.Services.AddDataProtection()
+    .PersistKeysToFileSystem(new DirectoryInfo(keysFolder))
+    .SetApplicationName("InstanaErrorMonitor");
 
 // Shared services
 var cs       = builder.Configuration.GetConnectionString("SqlServer")!;
