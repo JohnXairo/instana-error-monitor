@@ -1,0 +1,19 @@
+# Build output
+bin/
+obj/
+publish/
+
+# VS files
+.vs/
+*.user
+*.suo
+
+# Rider
+.idea/
+
+# NuGet
+*.nupkg
+packages/
+
+# Secrets — never commit passwords
+appsettings.Production.json
