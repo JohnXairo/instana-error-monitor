@@ -1,0 +1,59 @@
+@model List<InstanaErrorMonitor.Shared.Models.ErrorRecord>
+@{
+    ViewData["Title"] = "Monitor de Errores";
+    string? filter = ViewBag.Filter as string;
+}
+
+<div class="page-header">
+    <h1>&#128202; Tabla ERRORES</h1>
+    <div class="actions">
+        <a href="/Errors/Add" class="btn btn-primary">&#43; Agregar Error</a>
+        <form method="post" action="/Errors/SendToInstana" style="display:inline">
+            @Html.AntiForgeryToken()
+            <button type="submit" class="btn btn-instana">&#128228; Enviar ERR/NA a Instana</button>
+        </form>
+    </div>
+</div>
+
+<!-- Filter -->
+<div class="filter-bar">
+    <a href="/" class="@(filter == null  ? "active" : "")">Todos</a>
+    <a href="?filter=ERR" class="@(filter == "ERR" ? "active" : "")">&#10060; ERR</a>
+    <a href="?filter=NA"  class="@(filter == "NA"  ? "active" : "")">&#9888; NA</a>
+    <a href="?filter=OK"  class="@(filter == "OK"  ? "active" : "")">&#9989; OK</a>
+</div>
+
+<!-- Table -->
+<div class="table-wrap">
+    <table>
+        <thead>
+            <tr>
+                <th>CODIGOBANCO</th>
+                <th>CCODIGOBANRED</th>
+                <th>DESCRIPCION</th>
+                <th>ESTADOBA</th>
+                <th>Acciones</th>
+            </tr>
+        </thead>
+        <tbody>
+        @foreach (var e in Model)
+        {
+            <tr class="row-@e.EstadoBa.ToLower()">
+                <td><code>@e.CodigoBanco</code></td>
+                <td>@e.CCodigoBanRed</td>
+                <td>@e.Descripcion</td>
+                <td><span class="badge badge-@e.EstadoBa.ToLower()">@e.EstadoBa</span></td>
+                <td>
+                    <form method="post" action="/Errors/Delete" style="display:inline"
+                          onsubmit="return confirm('Eliminar @e.CodigoBanco?')">
+                        @Html.AntiForgeryToken()
+                        <input type="hidden" name="codigoBanco" value="@e.CodigoBanco" />
+                        <button type="submit" class="btn btn-danger btn-sm">&#128465;</button>
+                    </form>
+                </td>
+            </tr>
+        }
+        </tbody>
+    </table>
+</div>
+<p class="record-count">Total: @Model.Count registros</p>

@@ -1,0 +1,41 @@
+@model InstanaErrorMonitor.Shared.Models.ErrorRecord
+@{
+    ViewData["Title"] = "Agregar Error de Prueba";
+}
+
+<div class="form-page">
+    <h2>&#43; Agregar Error de Prueba</h2>
+    <form method="post">
+        @Html.AntiForgeryToken()
+
+        <div class="form-group">
+            <label>CODIGOBANCO <span class="required">*</span></label>
+            <input asp-for="CodigoBanco" class="form-control" placeholder="ej: TEST001" required />
+            <span asp-validation-for="CodigoBanco" class="text-danger"></span>
+        </div>
+
+        <div class="form-group">
+            <label>CCODIGOBANRED</label>
+            <input asp-for="CCodigoBanRed" class="form-control" placeholder="ej: 9999" />
+        </div>
+
+        <div class="form-group">
+            <label>DESCRIPCION</label>
+            <input asp-for="Descripcion" class="form-control" placeholder="Descripcion del error" />
+        </div>
+
+        <div class="form-group">
+            <label>ESTADOBA</label>
+            <select asp-for="EstadoBa" class="form-control">
+                <option value="ERR">ERR - Critical</option>
+                <option value="NA">NA - Warning</option>
+                <option value="OK">OK - Change</option>
+            </select>
+        </div>
+
+        <div class="form-actions">
+            <button type="submit" class="btn btn-primary">Insertar</button>
+            <a href="/" class="btn btn-secondary">Cancelar</a>
+        </div>
+    </form>
+</div>

@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>@ViewData["Title"] - Instana Error Monitor</title>
+    <link rel="stylesheet" href="~/css/site.css" />
+</head>
+<body>
+    <header>
+        <nav class="navbar">
+            <a class="brand" href="/">&#9888; Instana Error Monitor</a>
+            <div id="statusBar">
+                <span id="statusDb" class="status-pill">&#8987; SQL...</span>
+                <span id="statusInstana" class="status-pill">&#8987; Instana...</span>
+            </div>
+        </nav>
+    </header>
+    <main class="container">
+        @if (TempData["Success"] != null)
+        {
+            <div class="alert alert-success">@TempData["Success"]</div>
+        }
+        @RenderBody()
+    </main>
+    <footer><p>Instana Error Monitor &mdash; 192.168.1.205</p></footer>
+    <script>
+        async function checkStatus() {
+            try {
+                const r = await fetch('/Errors/StatusCheck');
+                const d = await r.json();
+                document.getElementById('statusDb').textContent      = d.db      ? '\u2705 SQL Server' : '\u274C SQL Server';
+                document.getElementById('statusDb').className        = 'status-pill ' + (d.db      ? 'ok' : 'err');
+                document.getElementById('statusInstana').textContent = d.instana ? '\u2705 Instana'    : '\u274C Instana';
+                document.getElementById('statusInstana').className   = 'status-pill ' + (d.instana ? 'ok' : 'err');
+            } catch {}
+        }
+        checkStatus();
+        setInterval(checkStatus, 15000);
+    </script>
+</body>
+</html>
