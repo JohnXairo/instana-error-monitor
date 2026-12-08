@@ -24,6 +24,10 @@ builder.Services.AddHttpClient();
 
 var app = builder.Build();
 
+// Set PathBase for IIS sub-application (/instana-monitor)
+// IIS passes ASPNETCORE_APPL_PATH env var automatically with UseIISIntegration
+app.UsePathBase(builder.Configuration["PathBase"] ?? "");
+
 if (!app.Environment.IsDevelopment())
     app.UseExceptionHandler("/Errors/Error");
 
