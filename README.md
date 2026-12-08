@@ -1,30 +1,30 @@
 # Instana Error Monitor
 
-Aplicación WinForms (.NET 8) para Windows Server que:
+Solución .NET 8 con dos proyectos:
 
-1. **Lee** los registros de la tabla `ERRORES` en SQL Server.
-2. **Muestra** los errores en una interfaz gráfica.
-3. **Envía** eventos a Instana via el Event SDK REST API del agente local.
-4. **Permite** insertar errores de prueba directamente desde la GUI.
-5. **Monitorea** automáticamente cada 30 segundos (configurable).
+| Proyecto | Tipo | Descripción |
+|----------|------|-------------|
+| `InstanaErrorMonitor.Worker` | Windows Service | Lee ERRORES cada 30s y envía eventos a Instana |
+| `InstanaErrorMonitor.Web` | ASP.NET Core MVC / IIS | Interfaz web para ver, agregar y eliminar errores |
+| `InstanaErrorMonitor.Shared` | Class Library | Modelos y servicios compartidos |
 
 ## Arquitectura
 
 ```
 SQL Server (192.168.1.26)
        │
-       │  lectura ERRORES
-       ▼
-InstanaErrorMonitor.exe  (192.168.1.205)
+       ├─ lectura/escritura ─► Web App (IIS)   http://192.168.1.205
        │
-       │  POST http://localhost:42699/com.instana.plugin.generic.event
-       ▼
-Instana Agent → Instana UI
+       └─ lectura ERR/NA   ─► Worker Service
+                                    │
+                                    └─ POST http://localhost:42699/...
+                                                │
+                                           Instana Agent → Instana UI
 ```
 
 ## Configuración
 
-Edita `appsettings.json` antes de compilar o en la carpeta de salida:
+Editar `appsettings.json` en **ambos** proyectos:
 
 ```json
 {
@@ -33,45 +33,60 @@ Edita `appsettings.json` antes de compilar o en la carpeta de salida:
   },
   "Instana": {
     "AgentUrl": "http://localhost:42699/com.instana.plugin.generic.event"
-  },
-  "Monitor": {
-    "IntervalSeconds": 30
   }
 }
 ```
 
-## Compilar y ejecutar
-
-```bash
-# Clonar
-git clone https://github.com/JohnXairo/instana-error-monitor.git
-cd instana-error-monitor
-
-# Compilar
-dotnet build InstanaErrorMonitor/InstanaErrorMonitor.csproj
-
-# Ejecutar
-dotnet run --project InstanaErrorMonitor/InstanaErrorMonitor.csproj
-
-# Publicar como ejecutable standalone
-dotnet publish InstanaErrorMonitor/InstanaErrorMonitor.csproj -c Release -r win-x64 --self-contained true -o ./publish
-```
-
-## Tabla SQL Server requerida
+## Paso 1 — Base de datos
 
 ```sql
-CREATE TABLE ERRORES (
-    CODIGOBANCO   VARCHAR(50)  NOT NULL PRIMARY KEY,
-    CCODIGOBANRED VARCHAR(10)  NOT NULL,
-    DESCRIPCION   VARCHAR(200) NOT NULL,
-    ESTADOBA      VARCHAR(10)  NOT NULL
-);
+-- Ejecutar en SQL Server 192.168.1.26
+-- Ver: sql/setup.sql
 ```
+
+## Paso 2 — Compilar
+
+```powershell
+# Desde la raíz del repositorio
+dotnet build InstanaErrorMonitor.sln
+```
+
+## Paso 3 — Publicar y registrar el Worker Service
+
+```powershell
+# Publicar
+dotnet publish InstanaErrorMonitor.Worker\InstanaErrorMonitor.Worker.csproj `
+    -c Release -r win-x64 --self-contained false `
+    -o C:\Services\InstanaErrorMonitor
+
+# Registrar como Windows Service
+sc.exe create InstanaErrorMonitor `
+    binPath= "C:\Services\InstanaErrorMonitor\InstanaErrorMonitor.Worker.exe" `
+    start= auto `
+    DisplayName= "Instana Error Monitor"
+
+# Iniciar
+sc.exe start InstanaErrorMonitor
+```
+
+## Paso 4 — Publicar la Web en IIS
+
+```powershell
+# Publicar
+dotnet publish InstanaErrorMonitor.Web\InstanaErrorMonitor.Web.csproj `
+    -c Release -r win-x64 --self-contained false `
+    -o C:\inetpub\wwwroot\instana-monitor
+```
+
+Luego en IIS Manager:
+1. Crear nuevo **Application Pool** → `.NET CLR Version: No Managed Code`
+2. Crear nuevo **Site** o **Application** apuntando a `C:\inetpub\wwwroot\instana-monitor`
+3. Asignar el Application Pool creado
 
 ## Severidad en Instana
 
-| ESTADOBA | Severidad Instana | Tipo evento |
-|----------|-------------------|-------------|
-| `ERR`    | 10 (Critical)     | ❌ Critical  |
-| `NA`     | 5  (Warning)      | ⚠️ Warning   |
-| `OK`     | -1 (Change)       | ℹ️ Change    |
+| ESTADOBA | Severidad | Tipo |
+|----------|-----------|------|
+| `ERR` | 10 (Critical) | ❌ |
+| `NA` | 5 (Warning) | ⚠️ |
+| `OK` | -1 (Change) | ℹ️ |

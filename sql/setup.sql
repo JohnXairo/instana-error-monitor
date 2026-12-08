@@ -2,7 +2,6 @@
 -- Setup script — SQL Server 192.168.1.26
 -- ============================================================
 
--- 1. Crear tabla ERRORES (si no existe)
 IF NOT EXISTS (SELECT * FROM sysobjects WHERE name='ERRORES' AND xtype='U')
 BEGIN
     CREATE TABLE ERRORES (
@@ -13,7 +12,6 @@ BEGIN
     );
 END
 
--- 2. Insertar datos iniciales (solo si la tabla está vacía)
 IF NOT EXISTS (SELECT 1 FROM ERRORES)
 BEGIN
     INSERT INTO ERRORES (CODIGOBANCO, CCODIGOBANRED, DESCRIPCION, ESTADOBA) VALUES

@@ -15,5 +15,8 @@ publish/
 *.nupkg
 packages/
 
-# Secrets — never commit passwords
+# Log output from IIS
+logs/
+
+# Never commit passwords
 appsettings.Production.json
